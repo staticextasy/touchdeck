@@ -1,0 +1,26 @@
+{
+  "name": "touchdeck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "check:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File windows/Validate.ps1"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "description": "Customizable multi-touch browser controller for Windows games through vJoy",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/staticextasy/touchdeck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/staticextasy/touchdeck/issues"
+  }
+}

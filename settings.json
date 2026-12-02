@@ -1,0 +1,11 @@
+{
+  "port": 3210,
+  "host": "0.0.0.0",
+  "pairingCode": "",
+  "vjoyDevice": 1,
+  "vjoyDll": "",
+  "previewOnly": false,
+  "inputTimeoutMs": 600,
+  "nativeWatchdogMs": 750,
+  "maxPendingReports": 64
+}

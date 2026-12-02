@@ -1,0 +1,38 @@
+/* A full viewport control surface with one compact toolbar. */
+body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);-webkit-text-size-adjust:100%}
+header.toolbar{flex:none;min-height:58px;padding:7px 12px;gap:8px;flex-wrap:nowrap}
+.toolbar-brand{color:var(--accent);font-size:26px;padding:0 6px}
+.toolbar select{width:auto;flex:1;min-width:0;max-width:420px;margin:0;height:44px;font-size:16px}
+.toolbar button{flex:none;white-space:nowrap;min-height:44px}
+.toolbar #settings{margin-left:auto}
+main{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;display:flex}
+.workspace{display:flex;flex:1;min-height:0;min-width:0;gap:0;align-items:stretch}
+.deck-wrap{flex:1;min-width:0;min-height:0;display:flex;border:0;border-radius:0}
+#deck{flex:1;min-height:0;aspect-ratio:auto;overscroll-behavior:contain;-webkit-user-select:none;-webkit-touch-callout:none}
+.control{min-width:0;min-height:0;-webkit-user-select:none;-webkit-touch-callout:none}
+.control>*{pointer-events:none}.control>.resize{pointer-events:auto}
+.stick-ring{flex:none;max-height:none;aspect-ratio:1}
+#editSidebar{width:310px;flex:none;display:block;overflow:auto;border-left:1px solid var(--line);background:var(--panel)}
+#editor{margin:0;border:0;border-radius:0;padding:18px}
+#inspector{display:block}
+#settingsDialog{width:min(540px,94vw);max-height:90vh;max-height:90dvh;padding:24px}
+#settingsDialog .panel{margin:12px 0;padding:16px}#settingsDialog .connection{margin:0;flex-wrap:wrap}#settingsDialog #fullscreen{margin-top:10px}
+button{min-height:44px}
+@media(pointer:coarse){input,select{font-size:16px}.resize{width:44px;height:44px}.control .label{font-size:12px}.button-face{font-size:12px}.control .mapping{font-size:10px}}
+@media(max-width:600px){header.toolbar{padding:5px 6px;gap:5px;min-height:54px}.toolbar-brand{display:none}.toolbar button{font-size:12px;padding:7px 8px}.toolbar #save{display:none}.toolbar select{font-size:14px}.editing-layout .workspace{flex-direction:column}#editSidebar{width:100%;height:42%;border-left:0;border-top:1px solid var(--line)}#editor .add-controls{grid-template-columns:repeat(3,1fr)}#inspector{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+@media(max-height:500px) and (orientation:landscape){#editSidebar{width:260px;height:auto}.editing-layout .workspace{flex-direction:row}}
+
+/* Theme tokens also cover controls and form fields, not just the page background. */
+:root{--surface:#232d37;--surface-hover:#34414e;--field:#111920;--deck:#131a21;--grid:#34414b;--control-top:#26323d;--control-bottom:#1a242d;--knob-top:#5e7382;--knob-bottom:#344551;--accent-ink:#10151b}
+:root[data-theme=light]{color-scheme:light;--bg:#edf2f7;--panel:#ffffff;--line:#a0adbb;--text:#172638;--muted:#46566b;--teal:#116a60;--surface:#dce5ee;--surface-hover:#cad8e5;--field:#f7f9fc;--deck:#e5edf5;--grid:#bac7d5;--control-top:#ffffff;--control-bottom:#d9e3ee;--knob-top:#f7fbff;--knob-bottom:#869aad}
+:root[data-theme=midnight]{color-scheme:dark;--bg:#080e20;--panel:#101a32;--line:#354873;--text:#ecf1ff;--muted:#a4b5d6;--teal:#85c4ff;--surface:#1c2c4a;--surface-hover:#2a4067;--field:#0b1429;--deck:#0a1226;--grid:#283859;--control-top:#253859;--control-bottom:#111e38;--knob-top:#6782ad;--knob-bottom:#283e64}
+:root[data-theme=contrast]{color-scheme:dark;--bg:#000000;--panel:#000000;--line:#ffffff;--text:#ffffff;--muted:#eeeeee;--teal:#75fff0;--surface:#141414;--surface-hover:#363636;--field:#000000;--deck:#000000;--grid:#555555;--control-top:#111111;--control-bottom:#000000;--knob-top:#777777;--knob-bottom:#222222}
+button{background:var(--surface);border-color:var(--line)}button:hover{background:var(--surface-hover)}button.primary,button.primary:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+input,select{background:var(--field);border-color:var(--line)}label{color:var(--text)}.deck-wrap{background:var(--deck)}#deck{background-image:radial-gradient(var(--grid) 1px,transparent 1px)}:root[data-grid=false] #deck{background-image:none}
+.control{border-color:var(--line);background:linear-gradient(140deg,var(--control-top),var(--control-bottom))}.button-face{background:color-mix(in srgb,var(--control-color) 10%,var(--control-bottom));border-color:var(--line)}.control.pressed .button-face{background:var(--control-color);color:#10201e}.control.pressed .button-face small{color:inherit}.knob{background:radial-gradient(circle at 35% 25%,var(--knob-top),var(--knob-bottom))}.slider-track,.meter-track{background:var(--field)}.slider-thumb{background:var(--knob-bottom)}dialog{border-color:var(--line)}#toast{background:var(--panel);color:var(--text);border-color:var(--line)}
+:root[data-theme=light] .slider-value{color:var(--text)}:root[data-theme=light] button.danger{color:#9e2217}
+:root[data-theme=contrast] .control{border-width:2px;box-shadow:none}:root[data-theme=contrast] .stick-ring{border-color:white}
+
+/* Editing grid is anchored at the same origin as percentage layout coordinates. */
+#deck.editing.snap-grid,:root[data-grid=false] #deck.editing.snap-grid{background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:var(--edit-grid-x) var(--edit-grid-y);background-position:0 0}
+.grid-settings{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}.grid-settings input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:var(--accent)}

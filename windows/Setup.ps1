@@ -1,16 +1,36 @@
 #Requires -Version 5.1
 [CmdletBinding()]
-param([ValidateRange(1024,65535)][int]$Port=3210)
+param([ValidateRange(1024,65535)][int]$Port=3210,[switch]$Pause,[switch]$CheckOnly,[string]$LogPath)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
+if(!$LogPath){$LogPath=Join-Path $env:TEMP ('TouchDeck-setup-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)+'.log')}
 $principal=New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
- $elevatedArgs='-NoProfile -ExecutionPolicy Bypass -File "'+$PSCommandPath+'"'
- if($PSBoundParameters.ContainsKey('Port')){$elevatedArgs+=' -Port '+$Port}
- $p=Start-Process powershell.exe -Verb RunAs -ArgumentList $elevatedArgs -Wait -PassThru
- exit $p.ExitCode
+if(!$CheckOnly -and !$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
+ try{
+  Write-Host 'Setup will continue in an administrator window. Keep it open to see the result.'
+  Write-Host "Setup log: $LogPath"
+  $elevatedArgs='-NoProfile -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -LogPath "'+$LogPath+'"'
+  if($PSBoundParameters.ContainsKey('Port')){$elevatedArgs+=' -Port '+$Port}
+  if($Pause){$elevatedArgs+=' -Pause'}
+  $p=Start-Process powershell.exe -Verb RunAs -ArgumentList $elevatedArgs -Wait -PassThru
+  if($p.ExitCode -ne 0){
+   Write-Host "Setup exited with code $($p.ExitCode). Details from the administrator window:" -ForegroundColor Yellow
+   if(Test-Path -LiteralPath $LogPath){Get-Content -LiteralPath $LogPath -Tail 40}else{Write-Host 'No log was created. Administrator access may have been cancelled, or PowerShell could not launch.'}
+  }
+  exit $p.ExitCode
+ }catch{Write-Host ('Could not start administrator setup: '+$_.Exception.Message) -ForegroundColor Red;exit 1}
 }
-try {
+$transcribing=$false
+try{
+ Start-Transcript -LiteralPath $LogPath -Force | Out-Null
+ $transcribing=$true
+ Write-Host "TouchDeck setup log: $LogPath"
+ $source=Split-Path -Parent $PSScriptRoot
+ foreach($required in @('server.mjs','config.mjs','bridge.ps1','protocol.mjs','input-pump.mjs','package.json','package-lock.json','settings.json','public/app.js','public/index.html','windows/Service.ps1')){
+  if(!(Test-Path -LiteralPath (Join-Path $source $required) -PathType Leaf)){throw "Required file missing: $required. Extract the entire release ZIP before running Setup TouchDeck.cmd."}
+ }
+ $null=Get-Content -Raw -LiteralPath (Join-Path $source 'settings.json') | ConvertFrom-Json
+ if($CheckOnly){Write-Host 'Preflight passed. No downloads, drivers, services, or firewall changes were made.';exit 0}
  if (![Environment]::Is64BitProcess -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Run setup in 64-bit PowerShell on x64 Windows 10/11.' }
  [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
  $source=Split-Path -Parent $PSScriptRoot
@@ -161,4 +181,13 @@ public class SetupVJoy {
  Write-Host 'Check Settings in the browser for Connected - vJoy. HTTP readiness alone does not verify game input.'
  Write-Host "Logs: $logs"
  exit 0
-}catch{Write-Error $_ -ErrorAction Continue;Write-Host 'Setup did not finish. Resolve the error and run it again; no automatic reboot is performed.';exit 1}
+}catch{
+ Write-Host ('SETUP FAILED: '+$_.Exception.Message) -ForegroundColor Red
+ Write-Host $_.InvocationInfo.PositionMessage
+ Write-Host "Full setup log: $LogPath"
+ Write-Host 'No automatic reboot is performed. Fix the error above and rerun setup.'
+ exit 1
+}finally{
+ if($transcribing){Stop-Transcript | Out-Null}
+ if($Pause){Read-Host 'Press Enter to close this setup window' | Out-Null}
+}

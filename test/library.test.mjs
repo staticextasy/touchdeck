@@ -13,7 +13,7 @@ function harness(saved=null){
  run('function render(){profiles();persist();} function notify(){}');
  return {run,select,saved:()=>stored};
 }
-function handler(prefix){const line=source.split('\n').find(l=>l.startsWith(prefix));return line.slice(prefix.length).replace(/;$/,'');}
+function handler(prefix){const line=source.split('\n').find(l=>l.startsWith(prefix));return line.slice(prefix.length).replace(/;\s*$/,'');}
 test('preset selection saves a dropdown entry and survives reload with edits',()=>{
  const h=harness();h.run('addLayout(presets.flight());persist();');
  h.run('('+handler("$('#preset').onchange=")+')({target:{value:"gamepad"}})');
@@ -30,7 +30,7 @@ test('preset selection saves a dropdown entry and survives reload with edits',()
 test('import saves to library, selects it, disambiguates names, and survives reload',async()=>{
  const h=harness();h.run('addLayout(deck);persist();');
  const line=source.split('\n').find(l=>l.startsWith("$('#import').onclick="));
- const fn=line.slice(line.indexOf("$('#file').onchange=")+"$('#file').onchange=".length).replace(/;$/,'');
+ const fn=line.slice(line.indexOf("$('#file').onchange=")+"$('#file').onchange=".length).replace(/;\s*$/,'');
  h.run('const imported=JSON.stringify({...deck,name:"My flight"});');
  await h.run('('+fn+')({target:{files:[{size:100,text:async()=>imported}],value:"file"}})');
  assert.equal(h.run('deck.name'),'My flight');assert.equal(h.select.options.length,2);

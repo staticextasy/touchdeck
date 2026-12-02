@@ -8,7 +8,7 @@ TouchDeck runs on your gaming PC and serves a full-screen browser control surfac
 
 ## Features
 
-- Independent multi-touch joysticks, momentary/toggle buttons, and sliders.
+- Independent multi-touch joysticks, momentary buttons with optional visual on/off state, and sliders.
 - Eight virtual axes and 128 buttons; up to 100 controls per layout.
 - Browser editor with drag, resize, duplicate, remove, axis mapping, inversion, dead zones, and response curves.
 - Optional snap-to-grid with custom spacing from 1–25%, including decimals.
@@ -64,7 +64,7 @@ Press **Win+R**, run `joy.cpl`, open the vJoy device's Properties, and move your
 
 ## Windows service
 
-Double-click **Setup TouchDeck.cmd** and approve administrator access. Setup:
+Extract the entire release ZIP, then double-click **Setup TouchDeck.cmd** and approve administrator access. Setup keeps its administrator window open on completion or failure and writes a timestamped `TouchDeck-setup-*.log` in your Windows TEMP folder. Failed elevated runs also print the last log lines in the original window. Setup:
 
 1. Downloads a private Node.js 22 runtime and checks its official SHA-256 checksum.
 2. Installs locked npm dependencies and a checksum-verified WinSW 2.14.2 service wrapper.
@@ -110,7 +110,7 @@ Use **Edit layout** to add, drag, resize, duplicate, or remove controls. Select 
 
 **Appearance:** Settings offers Classic dark, Daylight, Midnight blue, and High contrast themes, an interface accent color, and a decorative grid toggle. Appearance and edit-grid preferences persist per browser. Individual control colors remain editable independently.
 
-**Input behavior:** Sliders hold their position unless return-to-center is enabled. Slider 0–100% travel maps to the full -1…1 axis range. Settings, editing, and resizing release held contacts and center axes while retaining latched toggle state. Output is neutral while menus are open or the browser lacks focus; it resumes when control returns. Release inputs, disconnect, hiding the page, and switching layouts clear toggles. Live toggle states are not stored in layout files.
+**Input behavior:** Sliders hold their position unless return-to-center is enabled. Slider 0–100% travel maps to the full -1…1 axis range. Settings, editing, and resizing release held contacts and center axes while retaining latched toggle state. All button inputs are momentary: pressed while your finger/key is down and released when it lifts. The optional on/off toggle remembers only the button light, never a held game input. Both switching the light on and switching it off send a normal press/release. The light is a local reminder, not feedback from the game. Output is neutral while menus are open or the browser lacks focus. Release inputs, disconnect, hiding the page, and switching layouts clear toggles. Live toggle states are not stored in layout files.
 
 Fullscreen closes menus before switching. When a browser refuses fullscreen, the controller remains usable within the page. Multiple fingers can independently operate different controls; a second finger on the same control is ignored until the first releases it.
 
@@ -157,6 +157,7 @@ For low latency, use wired Ethernet for the PC and a nearby uncongested Wi-Fi ac
 | Fullscreen does not activate | Browser/platform may restrict it; use the full-page controller instead |
 | Layouts appear missing | Same browser and server address/port; check private mode and site-data clearing |
 | New code is not visible | Rerun setup for installed-service copies, then refresh the browser |
+| Setup fails or its window closes | Read the `SETUP FAILED` line and the printed log path; logs are in `%TEMP%\TouchDeck-setup-*.log`. Extract the full ZIP first. |
 | Service fails to start | Validate settings and inspect `%ProgramData%\TouchDeck\logs` |
 | Port already in use | Stop the other instance or change the port; setup never kills unrelated processes |
 | Buttons appear held | Use Release inputs; check toggle settings; reconnect after interruption |
@@ -170,9 +171,10 @@ npm ci --ignore-scripts
 npm test
 npm run check:windows
 npm audit --omit=dev
+powershell -NoProfile -ExecutionPolicy Bypass -File windows/Setup.ps1 -CheckOnly
 ```
 
-Tests cover packet encoding/validation, exclusive pairing and reconnection, native queue behavior, multi-touch ownership, layout persistence, theme/grid settings, snapping, modal/toggle behavior, and fullscreen API fallback. Windows checks parse scripts, validate the service XML and account, and compile the C# feeder without installing or calling a driver. GitHub Actions runs tests on Windows with Node 22 and 24.
+Tests cover packet encoding/validation, exclusive pairing and reconnection, native queue behavior, multi-touch ownership, layout persistence, theme/grid settings, snapping, modal/toggle behavior, and fullscreen API fallback. Setup preflight tests verify successful checks and logged missing-file failures without installing anything. Windows checks parse scripts, validate the service XML and account, and compile the C# feeder without installing or calling a driver. GitHub Actions runs tests on Windows with Node 22 and 24.
 
 See [TESTING.md](TESTING.md) for the release validation record and physical-device checklist. Automated tests and desktop browser checks do not replace real iPad/Android multi-touch or native driver/game tests. The setup/uninstall scripts have not been exercised against a disposable Windows installation.
 

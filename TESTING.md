@@ -5,7 +5,7 @@ Validated on 2026-12-02 before the initial TouchDeck publication.
 ## Completed
 
 - Clean dependency installation: npm ci --ignore-scripts.
-- Automated suite: 25 tests passed on Node.js 22.21.1 / Windows.
+- Automated suite: 27 tests passed on Node.js 22.21.1 / Windows.
 - Dependency audit: zero known runtime vulnerabilities reported by npm audit --omit=dev at validation time.
 - Windows setup, service manager, and native bridge PowerShell parsing passed.
 - Service XML checks passed: service identity, LocalService account, quoted paths, automatic start, and download archive selection.
@@ -41,3 +41,7 @@ Browser testing discovered and fixed a custom grid size reverting before save. A
 10. Uninstall the service. Confirm the service and its firewall rule are removed, while vJoy, existing software, retained files, and browser layouts remain intact.
 
 Do not describe software-only checks as proof of native device or game compatibility. Record hardware/browser versions and observed results when completing this checklist.
+
+## v1.0.1 checks
+
+Visual on/off buttons now send momentary input on every tap. Regression tests cover press/release while toggling both on and off, cancellation, and menu suspension. Setup preflight success and missing-file failure both produced readable logs without installing software. The CI line-ending issue was reproduced and fixed by making handler extraction tolerate CRLF. The underlying cause of the reported installation failure remains unconfirmed until the new setup log is available.

@@ -39,18 +39,34 @@ try{
  $logs=Join-Path $data 'logs'
  $configPath=Join-Path $install 'service.json'
  $settingsPath=Join-Path $data 'settings.json'
- if(Get-Service -Name TouchFlight -ErrorAction SilentlyContinue){throw 'Uninstall the old TouchFlight service first using its installed Service.ps1 -Action Uninstall. Copy its settings.json to ProgramData/TouchDeck/settings.json before setup. vJoy is retained.'}
+ $legacyService=Get-Service -Name TouchFlight -ErrorAction SilentlyContinue
+ $legacyInstall=Join-Path $env:ProgramFiles 'TouchFlight'
+ $legacyWrapper=Join-Path $legacyInstall 'TouchFlightService.exe'
+ $legacySettingsPath=Join-Path $env:ProgramData 'TouchFlight/settings.json'
+ $legacyMetadata=Join-Path $legacyInstall 'service.json'
+ if($legacyService){
+  $legacyInfo=Get-CimInstance Win32_Service -Filter "Name='TouchFlight'"
+  if(!$legacyInfo -or $legacyInfo.PathName.Trim('"') -ine $legacyWrapper -or !(Test-Path -LiteralPath $legacyWrapper)){throw 'The TouchFlight service does not match the known installation. Stop and remove it manually before retrying; no unrelated service will be changed.'}
+  Write-Host 'Upgrading the existing TouchFlight installation. Settings and vJoy will be preserved.'
+ }
  $settingsDefaults=@{port=3210;host='0.0.0.0';pairingCode='';vjoyDevice=1;vjoyDll='';previewOnly=$false;inputTimeoutMs=600;nativeWatchdogMs=750;maxPendingReports=64}
  $settings=[pscustomobject]$settingsDefaults.Clone()
  if(Test-Path -LiteralPath $settingsPath){$settings=Get-Content -Raw -LiteralPath $settingsPath | ConvertFrom-Json}
+ elseif($legacyService -and (Test-Path -LiteralPath $legacySettingsPath)){$settings=Get-Content -Raw -LiteralPath $legacySettingsPath | ConvertFrom-Json}
+ elseif($legacyService -and (Test-Path -LiteralPath $legacyMetadata)){
+  $legacyConfig=Get-Content -Raw -LiteralPath $legacyMetadata | ConvertFrom-Json
+  $settings.port=[int]$legacyConfig.port;$settings.vjoyDevice=[int]$legacyConfig.device;$settings.pairingCode=[string]$legacyConfig.pairCode
+ }
+ elseif($legacyService){throw 'Old service settings could not be found. Restore its settings.json or remove the old service manually before setup.'}
  elseif(Test-Path -LiteralPath (Join-Path $source 'settings.json')){$settings=Get-Content -Raw -LiteralPath (Join-Path $source 'settings.json') | ConvertFrom-Json}
  foreach($key in $settingsDefaults.Keys){if(!$settings.PSObject.Properties[$key]){$settings | Add-Member -NotePropertyName $key -NotePropertyValue $settingsDefaults[$key]}}
  if($settings -and !$PSBoundParameters.ContainsKey('Port')){$Port=[int]$settings.port}
  $oldConfig=$null
  if(Test-Path -LiteralPath $configPath){$oldConfig=Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json;if(!(Test-Path -LiteralPath $settingsPath) -and !$PSBoundParameters.ContainsKey('Port')){$Port=[int]$oldConfig.port}}
- if(Test-Path -LiteralPath $settingsPath){$oldConfig=[pscustomobject]@{port=$Port;device=$settings.vjoyDevice;pairCode=$settings.pairingCode}}
+ if((Test-Path -LiteralPath $settingsPath) -or $legacyService){$oldConfig=[pscustomobject]@{port=$Port;device=$settings.vjoyDevice;pairCode=$settings.pairingCode}}
  $service=Get-Service -Name TouchDeck -ErrorAction SilentlyContinue
  if($service){Stop-Service TouchDeck; $service.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30))}
+ if($legacyService){Stop-Service TouchFlight;$legacyService.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30))}
  # Do not terminate unrelated or manually launched processes occupying the port.
  if(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue){throw "Port $Port is already in use. Stop the manual TouchDeck window or choose another -Port, then rerun setup."}
  foreach($dir in @($install,$data,$logs,(Join-Path $data 'temp'))){New-Item -ItemType Directory -Path $dir -Force | Out-Null}
@@ -175,6 +191,12 @@ public class SetupVJoy {
  $ready=$false
  foreach($attempt in 1..20){try{$r=Invoke-WebRequest -UseBasicParsing -Uri "http://${probeHost}:$Port/" -TimeoutSec 2;if($r.StatusCode -eq 200){$ready=$true;break}}catch{};Start-Sleep -Milliseconds 500}
  if(!$ready){throw "Service started but HTTP is not ready. Check $logs"}
+ if($legacyService){
+  & $legacyWrapper uninstall
+  if($LASTEXITCODE){throw 'TouchDeck is running, but the old service registration could not be removed. It remains stopped. Remove the old TouchFlight service before restarting Windows.'}
+  Get-NetFirewallRule -Name 'TouchFlight-Private-LAN' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  Write-Host 'Old service registration removed. Old files and all vJoy devices have been retained.'
+ }
  Write-Host "Installed and running. Open http://localhost:$Port" -ForegroundColor Green
  Write-Host "Pairing code: $pairCode | vJoy device: $device"
  Write-Host 'Start/Stop/Restart/Status shortcuts are in Start > TouchDeck.'
@@ -185,6 +207,7 @@ public class SetupVJoy {
  Write-Host ('SETUP FAILED: '+$_.Exception.Message) -ForegroundColor Red
  Write-Host $_.InvocationInfo.PositionMessage
  Write-Host "Full setup log: $LogPath"
+ Write-Host 'If upgrading, the old service may be stopped; its files and driver are retained.'
  Write-Host 'No automatic reboot is performed. Fix the error above and rerun setup.'
  exit 1
 }finally{

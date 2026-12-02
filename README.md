@@ -91,14 +91,9 @@ App files: `%ProgramFiles%\TouchDeck`. Settings and logs: `%ProgramData%\TouchDe
 
 Browser layouts are automatically read from the old `touchflight` storage key when no TouchDeck library exists, then saved under the new name. Keep the same browser, PC address, and port; export layouts before changing any of these.
 
-For an old Windows service installation:
+For an old Windows service installation, run **Setup TouchDeck.cmd**. Setup recognizes the original TouchFlight service only at its expected installation path, reads its settings (or legacy service metadata), stops it to release the port/device, and reuses its configuration. After the new TouchDeck service passes its HTTP startup check, setup removes the old service registration and its firewall rule. It retains the old files and vJoy devices. If an upgrade fails, the old service may remain stopped; review the setup log before restarting either feeder. Back up the old settings and export layouts before upgrading.
 
-1. Back up `%ProgramData%\TouchFlight\settings.json`.
-2. Run the old installed `%ProgramFiles%\TouchFlight\Service.ps1 -Action Uninstall` in an administrator PowerShell session. This retains vJoy and files.
-3. Copy the backed-up settings to `%ProgramData%\TouchDeck\settings.json` (create the folder if needed).
-4. Run **Setup TouchDeck.cmd**. Existing configured device and pairing information are reused.
-
-Setup refuses to create a competing service while the old TouchFlight service exists. `TOUCHFLIGHT_CONFIG` remains accepted as a fallback for older manual launch environments; prefer `TOUCHDECK_CONFIG` going forward.
+Unrecognized service paths or missing legacy settings stop migration with an explanation. TOUCHFLIGHT_CONFIG remains accepted as a fallback for older manual launch environments; prefer TOUCHDECK_CONFIG going forward.
 
 ## Customize your controller
 

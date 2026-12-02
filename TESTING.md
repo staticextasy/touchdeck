@@ -5,7 +5,7 @@ Validated on 2026-12-02 before the initial TouchDeck publication.
 ## Completed
 
 - Clean dependency installation: npm ci --ignore-scripts.
-- Automated suite: 27 tests passed on Node.js 22.21.1 / Windows.
+- Automated suite: 28 tests passed on Node.js 22.21.1 / Windows.
 - Dependency audit: zero known runtime vulnerabilities reported by npm audit --omit=dev at validation time.
 - Windows setup, service manager, and native bridge PowerShell parsing passed.
 - Service XML checks passed: service identity, LocalService account, quoted paths, automatic start, and download archive selection.
@@ -44,4 +44,4 @@ Do not describe software-only checks as proof of native device or game compatibi
 
 ## v1.0.1 checks
 
-Visual on/off buttons now send momentary input on every tap. Regression tests cover press/release while toggling both on and off, cancellation, and menu suspension. Setup preflight success and missing-file failure both produced readable logs without installing software. The CI line-ending issue was reproduced and fixed by making handler extraction tolerate CRLF. The underlying cause of the reported installation failure remains unconfirmed until the new setup log is available.
+Visual on/off buttons now send momentary input on every tap. Regression tests cover press/release while toggling both on and off, cancellation, and menu suspension. Setup preflight success and missing-file failure both produced readable logs without installing software. The CI line-ending issue was reproduced and fixed by making handler extraction tolerate CRLF. Read-only checks found a stopped legacy TouchFlight service still registered on the target PC, which the original rename guard rejected. Setup now migrates recognized legacy installations. An isolated migration test verifies reuse of the old port, device, and pairing code without calling a driver; full administrative migration still needs a real installation check.

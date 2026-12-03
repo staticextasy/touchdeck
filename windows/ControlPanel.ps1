@@ -1,14 +1,21 @@
 #Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$SmokeTest,[string]$PreviewImage)
+param([switch]$SmokeTest,[string]$PreviewImage,[string]$LogPath)
 $ErrorActionPreference='Stop'
+if(!$LogPath){$LogPath=Join-Path $env:TEMP ('TouchDeck-panel-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log')}
+$panelTranscript=$false
+try{
 if(!$SmokeTest){
  $principal=New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
  if(!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
-  Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "'+$PSCommandPath+'"') | Out-Null
-  exit
+  Write-Host 'Approve the administrator prompt to open the TouchDeck Control Panel.'
+  Write-Host "Startup log: $LogPath"
+  $panelProcess=Start-Process powershell.exe -Verb RunAs -WindowStyle Normal -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -LogPath "'+$LogPath+'"') -Wait -PassThru -ErrorAction Stop
+  if($panelProcess.ExitCode -ne 0 -and (Test-Path -LiteralPath $LogPath)){Get-Content -LiteralPath $LogPath -Tail 30}
+  exit $panelProcess.ExitCode
  }
 }
+if(!$SmokeTest){Start-Transcript -LiteralPath $LogPath -Force | Out-Null;$panelTranscript=$true;Write-Host "TouchDeck Control Panel startup log: $LogPath"}
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 . (Join-Path $PSScriptRoot 'Settings.ps1')
@@ -143,7 +150,23 @@ $timer=New-Object Windows.Forms.Timer;$timer.Interval=3000;$timer.Add_Tick({Refr
 $form.Add_FormClosing({param($sender,$eventArgs) if($script:dirty -and [Windows.Forms.MessageBox]::Show($form,'Close without saving settings?','TouchDeck','YesNo') -ne 'Yes'){$eventArgs.Cancel=$true}})
 if($SmokeTest){
  if($inputs.Count -ne 9 -or $actions.Controls.Count -ne 7){throw 'Control panel construction failed.'}
- $form.CreateControl();$form.PerformLayout();if($PreviewImage){function Initialize-Handles($control){$null=$control.Handle;foreach($child in $control.Controls){Initialize-Handles $child};$control.PerformLayout()};Initialize-Handles $form;$bitmap=New-Object Drawing.Bitmap($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,(New-Object Drawing.Rectangle(0,0,$form.Width,$form.Height)));$bitmap.Save($PreviewImage,[Drawing.Imaging.ImageFormat]::Png)}finally{$bitmap.Dispose()}};Write-Output 'Control panel constructed: 9 settings fields and 7 actions. No system changes.';$form.Dispose();exit 0
+ $form.CreateControl();$form.PerformLayout();if($PreviewImage){function Initialize-Handles($control){$null=$control.Handle;foreach($child in $control.Controls){Initialize-Handles $child};$control.PerformLayout()};Initialize-Handles $form;$bitmap=New-Object Drawing.Bitmap($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,(New-Object Drawing.Rectangle(0,0,$form.Width,$form.Height)));$bitmap.Save($PreviewImage,[Drawing.Imaging.ImageFormat]::Png)}finally{$bitmap.Dispose()}}; $script:smokeShown=$false
+ $smokeTimer=New-Object Windows.Forms.Timer;$smokeTimer.Interval=150
+ $smokeTimer.Add_Tick({$smokeTimer.Stop();$form.Close()})
+ $form.Add_Shown({$script:smokeShown=$form.Visible;$smokeTimer.Start()})
+ try{[void]$form.ShowDialog();if(!$script:smokeShown){throw 'Control panel did not become visible.'};Write-Output 'Control panel displayed: 9 settings fields and 7 actions. No system changes.'}finally{$smokeTimer.Dispose();$timer.Dispose();$form.Dispose()}
+ exit 0
 }
-Refresh-Status;$timer.Start()
+$form.Add_Shown({$form.Activate();$timer.Start()})
 try{[void]$form.ShowDialog()}finally{$timer.Stop();$timer.Dispose();$form.Dispose()}
+
+}catch{
+ $failure='TouchDeck Control Panel could not open: '+$_.Exception.Message
+ Write-Host $failure -ForegroundColor Red
+ Write-Host $_.InvocationInfo.PositionMessage
+ Write-Host "Startup log: $LogPath"
+ if(!$SmokeTest){try{Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show(($failure+"
+
+Startup log: "+$LogPath),'TouchDeck startup error','OK','Error')}catch{}}
+ exit 1
+}finally{if($panelTranscript){Stop-Transcript | Out-Null}}

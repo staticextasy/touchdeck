@@ -200,3 +200,5 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Pl
 [MIT](LICENSE). Copyright (c) 2026 StaticExtasy.
 
 TouchDeck uses [ws](https://github.com/websockets/ws), [vJoy](https://github.com/BrunnerInnovation/vJoy), [WinSW](https://github.com/winsw/winsw), and [Node.js](https://nodejs.org/). Their licenses remain separate; driver/runtime/service-wrapper binaries are downloaded during setup, not bundled in this repository.
+
+If the control panel does not open, extract the full ZIP and run **TouchDeck Control Panel.cmd**. Approve its Windows administrator prompt. Startup failures now stay visible and include a log path in your temporary folder (`TouchDeck-panel-*.log`). The panel opens before checking service/network status.

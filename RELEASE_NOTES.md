@@ -1,18 +1,10 @@
-# TouchDeck v1.1.0
+# TouchDeck v1.1.1
 
-## Windows control panel
+- Fix control panel startup launching its elevated window hidden.
+- Display the panel before querying Windows service and network status.
+- Keep launcher failures visible, show a startup error dialog, and write diagnostics to the temporary folder as TouchDeck-panel-*.log.
+- Extend the safe GUI smoke test to display and close the actual dialog without installing or changing services.
 
-Open **TouchDeck Control Panel.cmd** for a PowerShell GUI with install/update, start, stop, restart, uninstall, manual startup, and an Open controller button. Service state, listening port, and network addresses refresh automatically.
+Validation: all 35 tests pass on the development machine; Windows script parsing, service XML validation, and native feeder compilation pass. Administrative installation actions were not exercised by the smoke test.
 
-Edit and save settings directly in the panel. Choose between the service settings in ProgramData and the manual settings in the extracted folder; the exact file path is visible. Validation and backups protect settings. Restart after saving to apply changes. The pairing code field can be shown or hidden.
-
-## Browser improvements
-
-- A top-bar Layouts button lists saved layouts with individual Delete buttons and confirmation.
-- Save as with a matching name asks before overwriting it instead of creating another suffixed copy.
-- Dropped connections retry automatically with bounded backoff and neutral inputs. Disconnect cancels retries. Rejected pairing codes prompt for a new code.
-- Service setup installs the control panel shortcut and keeps the existing command launchers.
-
-Download and extract **TouchDeck-v1.1.0.zip**. Open the control panel to update an existing service, then refresh the mobile browser. Service and manual settings are separate; editing the project settings does not change an installed service.
-
-Automated tests cover GUI construction/settings persistence, layouts, retry scheduling, pairing rejection, protocol safety, and existing input behavior. Administrative installation/uninstallation and physical iPad/Android/vJoy/game operation still require verification on your hardware. See TESTING.md.
+Extract the entire ZIP, then open TouchDeck Control Panel.cmd and approve the Windows administrator prompt. Use Install / update service to update the installed copy and Start menu shortcut.

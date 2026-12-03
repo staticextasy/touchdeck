@@ -35,9 +35,9 @@ test('upgrade reads legacy device and pairing settings without reconfiguring vJo
 });
 
 
-test('PowerShell control panel constructs safely without running administrative actions',{skip:process.platform!=='win32'},()=>{
+test('PowerShell control panel displays safely without running administrative actions',{skip:process.platform!=='win32'},()=>{
  const run=spawnSync('powershell.exe',['-NonInteractive','-NoProfile','-STA','-ExecutionPolicy','Bypass','-File','windows/ControlPanel.ps1','-SmokeTest'],{encoding:'utf8',timeout:60000,windowsHide:true});
- assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/9 settings fields and 7 actions/);
+ assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/Control panel displayed: 9 settings fields and 7 actions/);
 });
 
 test('GUI settings validate and save the chosen file with a backup',{skip:process.platform!=='win32'},t=>{

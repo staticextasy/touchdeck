@@ -1,6 +1,6 @@
 # Parse and validate installer templates only. Never installs or downloads anything.
 $ErrorActionPreference='Stop'
-foreach($name in @('Setup.ps1','Service.ps1','../bridge.ps1')){
+foreach($name in @('Setup.ps1','Service.ps1','../bridge.ps1','Settings.ps1','ControlPanel.ps1')){
  $tokens=$null;$errors=$null
  $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $name),[ref]$tokens,[ref]$errors)
  if($errors.Count){throw ($errors | Out-String)}

@@ -28,6 +28,7 @@ if(bridge) {
  bridge.stdin.on('error',()=>{});
 }
 const assets = {'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/touch.js':['touch.js','text/javascript'],'/style.css':['style.css','text/css']};
+assets['/reconnect.js']=['reconnect.js','text/javascript'];
 assets['/wire.js']=['wire.js','text/javascript'];
 assets['/responsive.css']=['responsive.css','text/css'];
 const server=http.createServer(async(req,res)=>{
@@ -41,7 +42,8 @@ server.on('upgrade',(req,socket,head)=>{
  const url=new URL(req.url,'http://localhost');
  const code=Buffer.from(url.searchParams.get('code')||''); const expected=Buffer.from(token);
  let originOK=false;try {originOK=new URL(req.headers.origin).host===req.headers.host;}catch{}
- if(url.pathname!='/input' || !originOK || code.length!==expected.length || !timingSafeEqual(code,expected)) {socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');return;}
+ if(url.pathname!='/input' || !originOK) {socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');return;}
+ if(code.length!==expected.length || !timingSafeEqual(code,expected)){wss.handleUpgrade(req,socket,head,ws=>ws.close(4003,'Pairing code rejected'));return;}
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));
 });
 function reset() {state=neutral();last=0;if(status.ready)pump.reset(state);}

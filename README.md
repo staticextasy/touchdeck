@@ -62,6 +62,16 @@ In **Configure vJoy**, enable the device selected in `settings.json` (default: *
 
 Press **Win+R**, run `joy.cpl`, open the vJoy device's Properties, and move your browser controls. Once the axes and buttons respond there, bind them in the game. **Connected · preview** means no native input is being sent.
 
+## Windows control panel
+
+Open **TouchDeck Control Panel.cmd** and approve administrator access. The PowerShell Windows Forms app brings together install/update, start, stop, restart, and uninstall service actions, plus **Start without service** and **Open controller**. Setup adds the panel to the Start Menu.
+
+The status area refreshes every three seconds and shows service state, the listening port when detected, and local network addresses. A listener does not prove native game input; check vJoy in the browser and joy.cpl. Public-network warnings explain when the private-only firewall rule may not apply.
+
+Use **Edit settings for** to choose the service file (`%ProgramData%\TouchDeck\settings.json`) or manual file (in the extracted folder). The exact path is shown. Edit and save the port, listen address, pairing code, vJoy device/DLL, preview mode, timeouts, and queue size. Values are validated and the previous file is kept as `.bak`. **Save does not restart the server**: use Restart service, or stop and restart the manual console, to apply it. Switching files or closing asks before discarding unsaved edits.
+
+Install and service operations run in separate progress windows so errors remain visible. Manual mode opens a console; Ctrl+C stops it. It uses its own settings file and a private-LAN firewall rule. Node.js must already be installed, either globally or by TouchDeck setup. Full administrator service operations still require validation on your machine; automated tests construct the panel and exercise its settings logic without installing anything.
+
 ## Windows service
 
 Extract the entire release ZIP, then double-click **Setup TouchDeck.cmd** and approve administrator access. Setup keeps its administrator window open on completion or failure and writes a timestamped `TouchDeck-setup-*.log` in your Windows TEMP folder. Failed elevated runs also print the last log lines in the original window. Setup:
@@ -101,7 +111,7 @@ Use **Edit layout** to add, drag, resize, duplicate, or remove controls. Select 
 
 **Snap to grid:** Enable it in Edit layout and choose a spacing from 1–25%. Positions use percentages so they scale with the screen. Dragging snaps the upper-left corner; resizing snaps the right/bottom edges. Surface bounds and minimum sizes take priority. Changing spacing does not rearrange existing controls. Inspector number fields remain exact.
 
-**Layouts:** Imports and starting presets create saved dropdown entries immediately. Edits and the selected layout autosave. **Save as…** creates a separate copy; duplicate names receive a suffix. **Export / Import** transfers JSON layouts between browsers. Libraries are stored in this browser for this server address and port, not synchronized through the PC. Private browsing or clearing site data can erase them.
+**Layouts:** Imports and starting presets create saved dropdown entries immediately. Edits and the selected layout autosave. **Save as…** creates a separate copy for a new name, or asks for confirmation before overwriting a matching name (case-insensitive). Imports and presets still receive a suffix when their name already exists. Use **Layouts** in the top bar to load or delete any saved entry; deleting asks for confirmation and switches to another saved layout. **Export / Import** transfers JSON layouts between browsers. Libraries are stored in this browser for this server address and port, not synchronized through the PC. Private browsing or clearing site data can erase them.
 
 **Appearance:** Settings offers Classic dark, Daylight, Midnight blue, and High contrast themes, an interface accent color, and a decorative grid toggle. Appearance and edit-grid preferences persist per browser. Individual control colors remain editable independently.
 
@@ -139,7 +149,7 @@ Use a trusted private LAN. HTTP and the pairing code do **not** provide encrypte
 
 Input sends immediately from pointer events in 56-byte binary packets. Drawing is scheduled independently at display refresh. WebSocket compression is disabled, TCP_NODELAY is enabled, and only changed values are written to vJoy. Pending analog updates merge to the newest state while button edges are preserved; queue congestion disconnects rather than accumulating stale input. Idle heartbeats run every 200 ms. Server and native watchdog checks add their polling interval to configured timeout thresholds.
 
-For low latency, use wired Ethernet for the PC and a nearby uncongested Wi-Fi access point for the mobile device. The displayed RTT measures browser/server round trip, **not** touch-to-game latency. Zero latency is not possible; Wi-Fi, browser scheduling, driver processing, and the game all contribute.
+For low latency, use wired Ethernet for the PC and a nearby uncongested Wi-Fi access point for the mobile device. After pairing, dropped connections retry automatically with a 0.5–10 second backoff. Explicit Disconnect/Stop retrying cancels retries. A rejected code or busy controller stops retries and asks for attention. Codes remain in memory only; refresh requires pairing again. Reconnection clears old input rather than replaying held controls. Use Change pairing code in Settings if you edit the server code. The displayed RTT measures browser/server round trip, **not** touch-to-game latency. Zero latency is not possible; Wi-Fi, browser scheduling, driver processing, and the game all contribute.
 
 ## Troubleshooting
 

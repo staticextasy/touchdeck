@@ -1,25 +1,18 @@
-# TouchDeck v1.0.1
+# TouchDeck v1.1.0
 
-A customizable browser controller for Windows games, with independent multi-touch joysticks, buttons, sliders, saved layouts, themes, and adjustable snap-to-grid editing.
+## Windows control panel
 
-## Changes
+Open **TouchDeck Control Panel.cmd** for a PowerShell GUI with install/update, start, stop, restart, uninstall, manual startup, and an Open controller button. Service state, listening port, and network addresses refresh automatically.
 
-- Renamed TouchFlight to TouchDeck; existing browser layouts migrate automatically.
-- On/off buttons now remember a visual indicator only. Every tap sends a normal press/release, even when switching the indicator off. They no longer hold a game input while lit.
-- Setup upgrades a recognized old TouchFlight service while preserving settings and vJoy; old registration is removed only after the replacement starts.
-- Setup now retains its administrator window, logs failures to a timestamped file in Windows TEMP, and repeats failure details in the original launcher.
-- Added a non-installing setup preflight check and logged-failure tests.
-- Fixed custom grid spacing persistence and Windows line-ending failures in the test suite.
-- Added documentation, MIT license, and Windows CI on Node 22 and 24.
+Edit and save settings directly in the panel. Choose between the service settings in ProgramData and the manual settings in the extracted folder; the exact file path is visible. Validation and backups protect settings. Restart after saving to apply changes. The pairing code field can be shown or hidden.
 
-## Install
+## Browser improvements
 
-Download TouchDeck-v1.0.1.zip and extract the entire archive. Run Setup TouchDeck.cmd for the Windows service, or install Node.js 22+ and use Start TouchDeck.cmd for manual operation. Setup downloads its dependencies; this is not an offline installer.
+- A top-bar Layouts button lists saved layouts with individual Delete buttons and confirmation.
+- Save as with a matching name asks before overwriting it instead of creating another suffixed copy.
+- Dropped connections retry automatically with bounded backoff and neutral inputs. Disconnect cancels retries. Rejected pairing codes prompt for a new code.
+- Service setup installs the control panel shortcut and keeps the existing command launchers.
 
-Existing TouchFlight service users: setup now handles recognized installations automatically; see the README migration section. Existing vJoy and other preinstalled software are preserved by service uninstall.
+Download and extract **TouchDeck-v1.1.0.zip**. Open the control panel to update an existing service, then refresh the mobile browser. Service and manual settings are separate; editing the project settings does not change an installed service.
 
-If setup fails, read the SETUP FAILED line and the displayed log path. Share that line when reporting the issue; redact pairing codes from full logs. The earlier rename guard rejected an existing legacy service even when stopped; recognized legacy installations now migrate.
-
-## Validation and limitations
-
-28 automated tests pass locally; Windows script parsing, service XML validation, and native C# compilation pass. This release workflow publishes only after the Windows Node 22/24 checks pass. See TESTING.md for the device checklist. Real iPad/Android fullscreen, physical vJoy/game output, and administrative install/uninstall are not claimed as fully tested.
+Automated tests cover GUI construction/settings persistence, layouts, retry scheduling, pairing rejection, protocol safety, and existing input behavior. Administrative installation/uninstallation and physical iPad/Android/vJoy/game operation still require verification on your hardware. See TESTING.md.

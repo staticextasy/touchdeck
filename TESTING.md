@@ -45,3 +45,9 @@ Do not describe software-only checks as proof of native device or game compatibi
 ## v1.0.1 checks
 
 Visual on/off buttons now send momentary input on every tap. Regression tests cover press/release while toggling both on and off, cancellation, and menu suspension. Setup preflight success and missing-file failure both produced readable logs without installing software. The CI line-ending issue was reproduced and fixed by making handler extraction tolerate CRLF. Read-only checks found a stopped legacy TouchFlight service still registered on the target PC, which the original rename guard rejected. Setup now migrates recognized legacy installations. An isolated migration test verifies reuse of the old port, device, and pairing code without calling a driver; full administrative migration still needs a real installation check.
+
+## v1.1.0 checks
+
+Added tests for confirmed layout overwrite/deletion, bounded retry scheduling, explicit pairing-code rejection, PowerShell GUI construction without system changes, and settings validation/save/backup. Rendered the control-panel form to an image to inspect field and action layout. Full GUI-driven administrative actions remain untested against a disposable installation.
+
+The v1.1.0 suite now contains 35 passing local tests, including the browser socket lifecycle (drop, reconnect, manual stop, rejected code) and GUI construction/settings tests.

@@ -36,3 +36,5 @@ input,select{background:var(--field);border-color:var(--line)}label{color:var(--
 /* Editing grid is anchored at the same origin as percentage layout coordinates. */
 #deck.editing.snap-grid,:root[data-grid=false] #deck.editing.snap-grid{background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:var(--edit-grid-x) var(--edit-grid-y);background-position:0 0}
 .grid-settings{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}.grid-settings input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:var(--accent)}
+
+.layout-row{display:flex;gap:8px;align-items:center;margin:10px 0}.layout-row>button:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}.layout-row>.danger{flex:none}#layoutsDialog{width:min(560px,94vw)}

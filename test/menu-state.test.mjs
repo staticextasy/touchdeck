@@ -6,7 +6,7 @@ import {TouchOwners,retainToggles} from '../public/touch.js';
 
 test('real app keeps visual toggle through settings without holding or restoring game input',()=>{
  const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- const dialogs=new Map(['#saveDialog','#settingsDialog','#pairDialog','#helpDialog'].map(id=>[id,{open:false,showModal(){this.open=true;}}]));
+ const dialogs=new Map(['#layoutsDialog','#saveDialog','#settingsDialog','#pairDialog','#helpDialog'].map(id=>[id,{open:false,showModal(){this.open=true;}}]));
  const context=vm.createContext({TouchOwners,retainToggles,localStorage:{getItem:()=>null},document:{hidden:false,hasFocus:()=>true,querySelector:id=>dialogs.get(id)},paint:()=>{}});
  // Run the app's actual state/output functions without constructing the visual editor.
  vm.runInContext(source.slice(source.indexOf('const $='),source.indexOf('let controlElements=[];')),context);
@@ -26,7 +26,7 @@ test('real app keeps visual toggle through settings without holding or restoring
 
 test('visual toggle emits press/release on every tap, including the tap that turns its light off',()=>{
  const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- const dialogs=new Map(['#saveDialog','#settingsDialog','#pairDialog','#helpDialog'].map(id=>[id,{open:false}]));
+ const dialogs=new Map(['#layoutsDialog','#saveDialog','#settingsDialog','#pairDialog','#helpDialog'].map(id=>[id,{open:false}]));
  dialogs.set('#deck',{getBoundingClientRect:()=>({width:100,height:100})});
  const context=vm.createContext({TouchOwners,retainToggles,localStorage:{getItem:()=>null},document:{hidden:false,hasFocus:()=>true,querySelector:id=>dialogs.get(id)},paint:()=>{}});
  const run=code=>vm.runInContext(code,context);

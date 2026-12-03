@@ -33,3 +33,19 @@ test('upgrade reads legacy device and pairing settings without reconfiguring vJo
  const settings=JSON.parse(run.stdout.split(/\r?\n/).find(l=>l.startsWith('RESULT:')).slice(7));
  assert.equal(settings.port,4567);assert.equal(settings.vjoyDevice,4);assert.equal(settings.pairingCode,'migration-test');
 });
+
+
+test('PowerShell control panel constructs safely without running administrative actions',{skip:process.platform!=='win32'},()=>{
+ const run=spawnSync('powershell.exe',['-NonInteractive','-NoProfile','-STA','-ExecutionPolicy','Bypass','-File','windows/ControlPanel.ps1','-SmokeTest'],{encoding:'utf8',timeout:60000,windowsHide:true});
+ assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/9 settings fields and 7 actions/);
+});
+
+test('GUI settings validate and save the chosen file with a backup',{skip:process.platform!=='win32'},t=>{
+ const dir=mkdtempSync(join(tmpdir(),'touchdeck-setup-test-'));
+ t.after(()=>{if(!resolve(dir).startsWith(resolve(tmpdir())+sep+'touchdeck-setup-test-'))throw Error('Unsafe cleanup');rmSync(dir,{recursive:true,force:true});});
+ const quote=x=>"'"+x.replaceAll("'","''")+"'";
+ const path=join(dir,'settings-test.ps1'),config=join(dir,'settings.json');
+ const script=["$ErrorActionPreference='Stop'",'. '+quote(resolve('windows/Settings.ps1')),'$path='+quote(config),'$settings=Read-TouchDeckSettings $path',"$settings.pairingCode='test-new-code';$settings.port=4321",'Save-TouchDeckSettings $path $settings',"$settings.pairingCode='test-changed-code'",'Save-TouchDeckSettings $path $settings',"if((Read-TouchDeckSettings $path).pairingCode -ne 'test-changed-code'){throw 'Code not saved'}","if(!(Test-Path -LiteralPath ($path+'.bak'))){throw 'Backup missing'}","$settings.nativeWatchdogMs=500;try{Confirm-TouchDeckSettings $settings;throw 'Validation accepted invalid timeout'}catch{if($_.Exception.Message -notlike '*at least 100*'){throw}}","Write-Output 'Settings persistence OK'"].join('\n');
+ writeFileSync(path,script);const run=spawnSync('powershell.exe',['-NonInteractive','-NoProfile','-ExecutionPolicy','Bypass','-File',path],{encoding:'utf8',timeout:60000,windowsHide:true});
+ assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/Settings persistence OK/);
+});

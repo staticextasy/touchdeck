@@ -63,7 +63,7 @@ try{
  if($settings -and !$PSBoundParameters.ContainsKey('Port')){$Port=[int]$settings.port}
  $oldConfig=$null
  if(Test-Path -LiteralPath $configPath){$oldConfig=Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json;if(!(Test-Path -LiteralPath $settingsPath) -and !$PSBoundParameters.ContainsKey('Port')){$Port=[int]$oldConfig.port}}
- if((Test-Path -LiteralPath $settingsPath) -or $legacyService){$oldConfig=[pscustomobject]@{port=$Port;device=$settings.vjoyDevice;pairCode=$settings.pairingCode}}
+ if((Test-Path -LiteralPath $configPath) -or $legacyService -or (Get-Service TouchDeck -ErrorAction SilentlyContinue)){$oldConfig=[pscustomobject]@{port=$Port;device=$settings.vjoyDevice;pairCode=$settings.pairingCode}}
  $service=Get-Service -Name TouchDeck -ErrorAction SilentlyContinue
  if($service){Stop-Service TouchDeck; $service.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30))}
  if($legacyService){Stop-Service TouchFlight;$legacyService.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30))}
@@ -91,8 +91,11 @@ try{
  $node=Join-Path $nodeHome 'node.exe'
  & $node --version;if($LASTEXITCODE){throw 'Node runtime validation failed.'}
  $app=Join-Path $install 'app';New-Item -ItemType Directory -Path $app -Force | Out-Null
- foreach($name in @('server.mjs','config.mjs','protocol.mjs','input-pump.mjs','bridge.ps1','package.json','package-lock.json')){Copy-Item -LiteralPath (Join-Path $source $name) -Destination $app -Force}
+ if([IO.Path]::GetFullPath($source) -ne [IO.Path]::GetFullPath($app)){
+ foreach($name in @('server.mjs','config.mjs','protocol.mjs','input-pump.mjs','bridge.ps1','package.json','package-lock.json','settings.json','Start TouchDeck.cmd','TouchDeck Control Panel.cmd','Edit TouchDeck Settings.cmd')){Copy-Item -LiteralPath (Join-Path $source $name) -Destination $app -Force}
  Copy-Item -LiteralPath (Join-Path $source 'public') -Destination $app -Recurse -Force
+ Copy-Item -LiteralPath $PSScriptRoot -Destination $app -Recurse -Force
+ }
  $env:PATH=$nodeHome+';'+$env:PATH
  Push-Location $app
  try{& $node (Join-Path $nodeHome 'node_modules/npm/bin/npm-cli.js') ci --omit=dev --ignore-scripts --no-audit --no-fund;if($LASTEXITCODE){throw 'npm ci failed.'}}finally{Pop-Location}
@@ -185,6 +188,10 @@ public class SetupVJoy {
   $link.Arguments='-NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $install 'Service.ps1')+'" -Action '+$action+' -Pause'
   $link.Save()
  }
+ $panelLink=$shell.CreateShortcut((Join-Path $menu 'TouchDeck Control Panel.lnk'))
+ $panelLink.TargetPath=Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+ $panelLink.Arguments='-NoProfile -STA -ExecutionPolicy Bypass -File "'+(Join-Path $app 'windows/ControlPanel.ps1')+'"'
+ $panelLink.Save()
  Start-Service TouchDeck
  (Get-Service TouchDeck).WaitForStatus('Running',[TimeSpan]::FromSeconds(30))
  $probeHost=if($settings.host -eq '0.0.0.0'){'127.0.0.1'}elseif($settings.host -eq '::'){'[::1]'}elseif($settings.host.Contains(':')){'['+$settings.host+']'}else{$settings.host}

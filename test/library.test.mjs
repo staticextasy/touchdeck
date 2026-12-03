@@ -73,3 +73,23 @@ test('old TouchFlight storage migrates without losing layouts or appearance',()=
  vm.runInContext('persist()',context);
  const migrated=JSON.parse(store.get('touchdeck'));assert.equal(migrated.deck.name,'Flight essentials');assert.equal(migrated.appearance.theme,'midnight');assert.equal(Object.keys(migrated.library).length,1);assert.ok(store.has('touchflight'));
 });
+
+
+test('Save as overwrites a matching name only after confirmation',()=>{
+ const h=harness();h.run('addLayout(presets.flight());persist();const originalKey=activeLayout;deck.controls[0].label="Edited";');
+ assert.equal(h.run('saveNamedLayout(" Flight essentials ",()=>false)'),false);
+ assert.equal(h.run('activeLayout===originalKey'),true);
+ assert.equal(h.run('library[originalKey].controls[0].label'),'FLIGHT STICK');
+ assert.equal(h.run('saveNamedLayout("flight essentials",()=>true)'),true);
+ assert.equal(h.run('Object.keys(library).length'),1);
+ assert.equal(h.run('library[originalKey].controls[0].label'),'Edited');
+ h.run('persist()');assert.equal(harness(h.saved()).run('deck.controls[0].label'),'Edited');
+});
+
+test('deleting layouts confirms, switches current selection, and persists an empty library',()=>{
+ const h=harness();h.run('addLayout(presets.flight());const first=activeLayout;addLayout(presets.gamepad());const second=activeLayout;persist();');
+ assert.equal(h.run('deleteLayout(second,()=>false)'),false);assert.equal(h.run('Object.keys(library).length'),2);
+ assert.equal(h.run('deleteLayout(second,()=>true)'),true);assert.equal(h.run('activeLayout===first'),true);
+ assert.equal(h.run('deleteLayout(first,()=>true)'),true);assert.equal(h.run('deck.controls.length'),0);
+ const restored=harness(h.saved());assert.equal(restored.run('Object.keys(library).length'),0);assert.equal(restored.run('activeLayout'),'');
+});

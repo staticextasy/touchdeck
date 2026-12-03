@@ -49,3 +49,14 @@ test('GUI settings validate and save the chosen file with a backup',{skip:proces
  writeFileSync(path,script);const run=spawnSync('powershell.exe',['-NonInteractive','-NoProfile','-ExecutionPolicy','Bypass','-File',path],{encoding:'utf8',timeout:60000,windowsHide:true});
  assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/Settings persistence OK/);
 });
+test('setup reuses verified downloads and replaces corrupt cache safely',{skip:process.platform!=='win32'},t=>{
+ const dir=mkdtempSync(join(tmpdir(),'touchdeck-setup-test-'));
+ t.after(()=>{if(!resolve(dir).startsWith(resolve(tmpdir())+sep+'touchdeck-setup-test-'))throw Error('Unsafe cleanup');rmSync(dir,{recursive:true,force:true});});
+ const setup=readFileSync('windows/Setup.ps1','utf8');
+ const helpers=setup.slice(setup.indexOf(' function VerifyHash'),setup.indexOf(" Write-Host 'Installing the private Node.js"));
+ const quote=x=>"'"+x.replaceAll("'","''")+"'";
+ const script=["$ErrorActionPreference='Stop'",'Set-StrictMode -Version Latest',"Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1')",helpers,'$dest='+quote(join(dir,'download.bin')),"$script:downloads=0; $script:bad=$false",'function Download($Uri,$Destination){$script:downloads++;[IO.File]::WriteAllText($Destination,$(if($script:bad){\'bad\'}else{\'valid\'}))}',"[IO.File]::WriteAllText($dest,'valid')",'$hash=(Get-FileHash -LiteralPath $dest).Hash',"Get-VerifiedDownload 'unused' $dest $hash","if($script:downloads -ne 0){throw 'Redownloaded valid cache'}","[IO.File]::WriteAllText($dest,'corrupt')","Get-VerifiedDownload 'unused' $dest $hash","if($script:downloads -ne 1 -or [IO.File]::ReadAllText($dest) -ne 'valid'){throw 'Cache repair failed'}",'Remove-Item -LiteralPath $dest',"Get-VerifiedDownload 'unused' $dest $hash","if($script:downloads -ne 2){throw 'Missing file not downloaded'}","[IO.File]::WriteAllText($dest,'original');$script:bad=$true","try{Get-VerifiedDownload 'unused' $dest $hash;throw 'Accepted bad hash'}catch{if($_.Exception.Message -notlike '*SHA-256 verification failed*'){throw}}","if([IO.File]::ReadAllText($dest) -ne 'original' -or (Test-Path -LiteralPath ($dest+'.partial'))){throw 'Failed download damaged cache or left partial file'}","Write-Output 'Cache tests passed'"].join('\n');
+ const path=join(dir,'cache-test.ps1');writeFileSync(path,script);
+ const run=spawnSync('powershell.exe',['-NonInteractive','-NoProfile','-ExecutionPolicy','Bypass','-File',path],{encoding:'utf8',timeout:60000,windowsHide:true});
+ assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/Cache tests passed/);
+});

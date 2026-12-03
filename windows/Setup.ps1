@@ -3,6 +3,8 @@
 param([ValidateRange(1024,65535)][int]$Port=3210,[switch]$Pause,[switch]$CheckOnly,[string]$LogPath)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
+# Resolve the Windows PowerShell module even when launched from PowerShell 7.
+Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1')
 if(!$LogPath){$LogPath=Join-Path $env:TEMP ('TouchDeck-setup-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)+'.log')}
 $principal=New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if(!$CheckOnly -and !$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
@@ -79,13 +81,18 @@ try{
  $cache=Join-Path $data 'downloads';New-Item -ItemType Directory -Path $cache -Force | Out-Null
  function Download([string]$Uri,[string]$Destination){Write-Host "Downloading $Uri";Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $Destination}
  function VerifyHash([string]$Path,[string]$Expected){if((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Expected){throw "SHA-256 verification failed: $Path"}}
+ function Get-VerifiedDownload([string]$Uri,[string]$Destination,[string]$Expected){
+  if((Test-Path -LiteralPath $Destination -PathType Leaf) -and (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash -eq $Expected){Write-Host "Reusing verified download: $Destination";return}
+  $partial=$Destination+'.partial'
+  try{Download $Uri $partial;VerifyHash $partial $Expected;Move-Item -LiteralPath $partial -Destination $Destination -Force}
+  finally{if(Test-Path -LiteralPath $partial){Remove-Item -LiteralPath $partial -Force}}
+ }
  Write-Host 'Installing the private Node.js 22 runtime...'
  $sums=(Invoke-WebRequest -UseBasicParsing 'https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt').Content
  $match=[regex]::Match($sums,'(?m)^([a-f0-9]{64})\s+(node-v22\.[0-9]+\.[0-9]+-win-x64\.zip)\s*$')
  if(!$match.Success){throw 'Could not find the official Node.js x64 archive checksum.'}
  $archive=Join-Path $cache $match.Groups[2].Value
- Download ('https://nodejs.org/dist/latest-v22.x/'+$match.Groups[2].Value) $archive
- VerifyHash $archive $match.Groups[1].Value
+ Get-VerifiedDownload ('https://nodejs.org/dist/latest-v22.x/'+$match.Groups[2].Value) $archive $match.Groups[1].Value
  $runtime=Join-Path $install 'runtime';Expand-Archive -LiteralPath $archive -DestinationPath $runtime -Force
  $nodeHome=Join-Path $runtime ([IO.Path]::GetFileNameWithoutExtension($archive))
  $node=Join-Path $nodeHome 'node.exe'
@@ -106,9 +113,12 @@ try{
  Write-Host 'Installing the Windows service wrapper...'
  $wrapper=Join-Path $install 'TouchDeckService.exe'
  $wrapperDownload=Join-Path $cache 'WinSW-x64.exe'
- Download 'https://github.com/winsw/winsw/releases/download/v2.14.2/WinSW-x64.exe' $wrapperDownload
- VerifyHash $wrapperDownload '77bc980a0ad882ada588d7682ad4281fcdf4a540e6dd599e35d3a28d1f622448'
- Copy-Item -LiteralPath $wrapperDownload -Destination $wrapper -Force
+ $wrapperHash='77bc980a0ad882ada588d7682ad4281fcdf4a540e6dd599e35d3a28d1f622448'
+ if((Test-Path -LiteralPath $wrapper -PathType Leaf) -and (Get-FileHash -LiteralPath $wrapper -Algorithm SHA256).Hash -eq $wrapperHash){Write-Host 'Reusing the verified installed Windows service wrapper.'}
+ else{
+  Get-VerifiedDownload 'https://github.com/winsw/winsw/releases/download/v2.14.2/WinSW-x64.exe' $wrapperDownload $wrapperHash
+  Copy-Item -LiteralPath $wrapperDownload -Destination $wrapper -Force
+ }
  $dll=if($settings.vjoyDll){[string]$settings.vjoyDll}else{Join-Path $env:ProgramFiles 'vJoy/x64/vJoyInterface.dll'}
  if($settings.vjoyDll -and !(Test-Path -LiteralPath $dll)){throw 'Configured vjoyDll does not exist. Correct the path before setup.'}
  $freshDriver=!(Test-Path -LiteralPath $dll)

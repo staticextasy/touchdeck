@@ -10,9 +10,8 @@ if(!$SmokeTest){
  if(!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
   Write-Host 'Approve the administrator prompt to open the TouchDeck Control Panel.'
   Write-Host "Startup log: $LogPath"
-  $panelProcess=Start-Process powershell.exe -Verb RunAs -WindowStyle Normal -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -LogPath "'+$LogPath+'"') -Wait -PassThru -ErrorAction Stop
-  if($panelProcess.ExitCode -ne 0 -and (Test-Path -LiteralPath $LogPath)){Get-Content -LiteralPath $LogPath -Tail 30}
-  exit $panelProcess.ExitCode
+  $panelProcess=Start-Process powershell.exe -Verb RunAs -WindowStyle Normal -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -LogPath "'+$LogPath+'"') -PassThru -ErrorAction Stop
+  exit 0
  }
 }
 if(!$SmokeTest){Start-Transcript -LiteralPath $LogPath -Force | Out-Null;$panelTranscript=$true;Write-Host "TouchDeck Control Panel startup log: $LogPath"}
@@ -157,7 +156,20 @@ if($SmokeTest){
  try{[void]$form.ShowDialog();if(!$script:smokeShown){throw 'Control panel did not become visible.'};Write-Output 'Control panel displayed: 9 settings fields and 7 actions. No system changes.'}finally{$smokeTimer.Dispose();$timer.Dispose();$form.Dispose()}
  exit 0
 }
-$form.Add_Shown({$form.Activate();$timer.Start()})
+# Hide only our console after the GUI is visible, never the GUI process itself.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class TouchDeckConsole {
+ [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+ [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+}
+'@
+$form.Add_Shown({
+ $console=[TouchDeckConsole]::GetConsoleWindow()
+ if($console -ne [IntPtr]::Zero){[void][TouchDeckConsole]::ShowWindow($console,0)}
+ $form.Activate();$timer.Start()
+})
 try{[void]$form.ShowDialog()}finally{$timer.Stop();$timer.Dispose();$form.Dispose()}
 
 }catch{

@@ -1,6 +1,6 @@
 import {RetryConnection} from './reconnect.js';
 import {encodePacket} from './wire.js';
-import {TouchOwners, stickDiameter, retainToggles, toggleFullscreen, snapCoordinate} from './touch.js';
+import {TouchOwners, stickDiameter, retainToggles, toggleFullscreen, snapCoordinate, dismissOnBackdrop} from './touch.js';
 const $=s=>document.querySelector(s), axes=['X','Y','Z','RX','RY','RZ','SL0','SL1'];
 const id=()=>globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
 const base=(type,label,x,y,w,h,props={})=>({id:id(),type,label,x,y,w,h,color:'#6ad8c7',axis:0,axisY:1,button:1,deadzone:.08,curve:1,invert:false,invertY:false,spring:type!=='slider',toggle:false,...props});
@@ -101,6 +101,7 @@ function connectAttempt(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else if(!ws)retryConnection.now();});window.addEventListener('online',()=>{if(!ws)retryConnection.now();});window.addEventListener('blur',suspend);window.addEventListener('focus',()=>{send();paint();});window.addEventListener('pagehide',()=>{pageLeaving=true;retryConnection.cancel();release();const old=ws;ws=null;old?.close();});window.addEventListener('pageshow',()=>{pageLeaving=false;if(!ws)retryConnection.now();});
 setInterval(()=>{if(document.hidden)return;if(ws?.readyState===1){if(lastAck&&Date.now()-lastAck>2000){dropConnection();notify('Connection lost. Inputs released; reconnecting.');return;}send();}},200);
+dismissOnBackdrop($('#settingsDialog'));
 $('#settings').onclick=()=>{suspend();$('#settingsDialog').showModal();};
 $('#deck').addEventListener('contextmenu',e=>e.preventDefault());
 function applyEditGrid(sync=true){const r=$('#deck').getBoundingClientRect();$('#deck').style.setProperty('--edit-grid-x',r.width*editGrid.size/100+'px');$('#deck').style.setProperty('--edit-grid-y',r.height*editGrid.size/100+'px');$('#deck').classList.toggle('snap-grid',editGrid.snap);$('#snapGrid').checked=editGrid.snap;if(sync&&document.activeElement!==$('#gridSize'))$('#gridSize').value=editGrid.size;}

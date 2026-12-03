@@ -60,3 +60,16 @@ test('setup reuses verified downloads and replaces corrupt cache safely',{skip:p
  const run=spawnSync('powershell.exe',['-NonInteractive','-NoProfile','-ExecutionPolicy','Bypass','-File',path],{encoding:'utf8',timeout:60000,windowsHide:true});
  assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/Cache tests passed/);
 });
+
+test('hidden panel operations capture success and failure output without terminal prompts',{skip:process.platform!=='win32'},t=>{
+ const dir=mkdtempSync(join(tmpdir(),'touchdeck-setup-test-'));
+ t.after(()=>{if(!resolve(dir).startsWith(resolve(tmpdir())+sep+'touchdeck-setup-test-'))throw Error('Unsafe cleanup');rmSync(dir,{recursive:true,force:true});});
+ const quote=x=>"'"+x.replaceAll("'","''")+"'";
+ const panel=readFileSync('windows/ControlPanel.ps1','utf8');
+ const functions=panel.slice(panel.indexOf('function Start-Operation('),panel.indexOf('function Stop-Manual'));
+ const child=join(dir,'child.ps1');writeFileSync(child,"param([int]$Result=0)\nWrite-Output 'visible in GUI'\nif($Result){[Console]::Error.WriteLine('test failure')}\nexit $Result\n");
+ const script=["$ErrorActionPreference='Stop'",'Add-Type -AssemblyName System.Windows.Forms','$env:TEMP='+quote(dir),'$script:operation=$null;$script:operationKind="";$script:failures=0','$form=New-Object Windows.Forms.Form','$progress=New-Object Windows.Forms.Form','$activity=New-Object Windows.Forms.TextBox','$message=New-Object Windows.Forms.Label','$manualButton=New-Object Windows.Forms.Button','function Show-Error($Problem){$script:failures++}',functions,'foreach($result in @(0,7)){','Start-Operation '+quote(child)+' ("-Result "+$result)','if(!$script:operation.WaitForExit(20000)){throw "Child timeout"}','Update-Operation','if($script:operation){throw "Operation was not reaped"}',"if($activity.Text -notlike '*visible in GUI*'){throw 'Output missing'}",'if($result -and $activity.Text -notlike "*test failure*"){throw "Error missing"}','}',"if($script:failures -ne 1){throw ('Failure count: '+$script:failures+'; '+$message.Text+'; '+$activity.Text)}",'$progress.Dispose();$form.Dispose();$activity.Dispose();$message.Dispose();$manualButton.Dispose()',"Write-Output 'Hidden operation checks passed'"].join('\n');
+ const path=join(dir,'runner.ps1');writeFileSync(path,script);
+ const run=spawnSync('powershell.exe',['-NonInteractive','-NoProfile','-STA','-ExecutionPolicy','Bypass','-File',path],{encoding:'utf8',timeout:60000,windowsHide:true});
+ assert.equal(run.status,0,String(run.error||'')+run.stdout+run.stderr);assert.match(run.stdout,/Hidden operation checks passed/);
+});

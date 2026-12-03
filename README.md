@@ -68,9 +68,9 @@ Open **TouchDeck Control Panel.cmd** and approve administrator access. The Power
 
 The status area refreshes every three seconds and shows service state, the listening port when detected, and local network addresses. A listener does not prove native game input; check vJoy in the browser and joy.cpl. Public-network warnings explain when the private-only firewall rule may not apply.
 
-Use **Edit settings for** to choose the service file (`%ProgramData%\TouchDeck\settings.json`) or manual file (in the extracted folder). The exact path is shown. Edit and save the port, listen address, pairing code, vJoy device/DLL, preview mode, timeouts, and queue size. Values are validated and the previous file is kept as `.bak`. **Save does not restart the server**: use Restart service, or stop and restart the manual console, to apply it. Switching files or closing asks before discarding unsaved edits.
+Use **Edit settings for** to choose the service file (`%ProgramData%\TouchDeck\settings.json`) or manual file (in the extracted folder). The exact path is shown. Edit and save the port, listen address, pairing code, vJoy device/DLL, preview mode, timeouts, and queue size. Values are validated and the previous file is kept as `.bak`. **Save does not restart the server**: use Restart service, or stop and restart the manual server, to apply it. Switching files or closing asks before discarding unsaved edits.
 
-Install and service operations run in separate progress windows so errors remain visible. Manual mode opens a console; Ctrl+C stops it. It uses its own settings file and a private-LAN firewall rule. Node.js must already be installed, either globally or by TouchDeck setup. Full administrator service operations still require validation on your machine; automated tests construct the panel and exercise its settings logic without installing anything.
+Control panel actions run without command or PowerShell terminals. The **TouchDeck activity** window shows live output and errors; **View activity** reopens it. Manual mode runs in the background: **Start without service** becomes **Stop manual server**, and closing the panel asks to stop that server. The standalone Start TouchDeck.cmd launcher still uses a console. It uses its own settings file and a private-LAN firewall rule. Node.js must already be installed, either globally or by TouchDeck setup. Full administrator service operations still require validation on your machine; automated tests construct the panel and exercise its settings logic without installing anything.
 
 ## Windows service
 
@@ -202,3 +202,5 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Pl
 TouchDeck uses [ws](https://github.com/websockets/ws), [vJoy](https://github.com/BrunnerInnovation/vJoy), [WinSW](https://github.com/winsw/winsw), and [Node.js](https://nodejs.org/). Their licenses remain separate; driver/runtime/service-wrapper binaries are downloaded during setup, not bundled in this repository.
 
 If the control panel does not open, extract the full ZIP and run **TouchDeck Control Panel.cmd**. Approve its Windows administrator prompt. Startup failures now stay visible and include a log path in your temporary folder (`TouchDeck-panel-*.log`). The panel opens before checking service/network status.
+
+Browser settings use a wider two-column layout on larger screens and stack on phones. Tap or click outside the settings panel to close it, or use the close button that stays visible while scrolling.

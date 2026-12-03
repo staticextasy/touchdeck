@@ -40,3 +40,18 @@ test('visual toggle emits press/release on every tap, including the tap that tur
  run('down(event,gear,el);up(event,gear,true)');assert.equal(run('output().buttons[0]'),false);
  run('down(event,gear,el);suspend()');assert.equal(run('output().buttons[0]'),false);
 });
+
+// Backdrop dismissal must not turn an in-dialog drag into a close gesture.
+test('settings backdrop dismisses outside taps, not content, drags or canceled touches',async()=>{
+ const {dismissOnBackdrop}=await import('../public/touch.js');
+ const handlers={};let closed=0,prevented=0;
+ const dialog={addEventListener:(name,fn)=>handlers[name]=fn,getBoundingClientRect:()=>({left:10,top:10,right:100,bottom:100}),close:()=>closed++};
+ dismissOnBackdrop(dialog);
+ const event=(x,y,target=dialog,id=1)=>({target,pointerId:id,isPrimary:true,button:0,clientX:x,clientY:y,preventDefault:()=>prevented++});
+ handlers.pointerdown(event(0,0));handlers.pointerup(event(0,0));assert.equal(closed,1);assert.equal(prevented,1);
+ handlers.pointerdown(event(50,50));handlers.pointerup(event(50,50));assert.equal(closed,1);
+ handlers.pointerdown(event(50,50,{}));handlers.pointerup(event(0,0));assert.equal(closed,1);
+ handlers.pointerdown(event(0,0));handlers.pointerup(event(50,50));assert.equal(closed,1);
+ handlers.pointerdown(event(0,0));handlers.pointercancel();handlers.pointerup(event(0,0));assert.equal(closed,1);
+ handlers.pointerdown(event(0,0));handlers.pointerup(event(0,0,dialog,2));assert.equal(closed,1);
+});

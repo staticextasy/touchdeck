@@ -42,3 +42,13 @@ export function snapCoordinate(value, min, max, step = 0) {
   const snapped = step > 0 ? Math.round(value / step) * step : value;
   return Number(Math.max(min, Math.min(max, snapped)).toFixed(6));
 }
+
+// A backdrop tap must begin and end outside the dialog; drags and scrolling never dismiss it.
+export function dismissOnBackdrop(dialog){
+ const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};
+ let pointer=null;
+ dialog.addEventListener('pointerdown',e=>{pointer=e.isPrimary!==false&&e.button===0&&outside(e)?e.pointerId:null;});
+ dialog.addEventListener('pointerup',e=>{const close=pointer===e.pointerId&&outside(e);pointer=null;if(close){e.preventDefault();dialog.close();}});
+ dialog.addEventListener('pointercancel',()=>{pointer=null;});
+ dialog.addEventListener('close',()=>{pointer=null;});
+}

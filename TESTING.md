@@ -51,3 +51,7 @@ Visual on/off buttons now send momentary input on every tap. Regression tests co
 Added tests for confirmed layout overwrite/deletion, bounded retry scheduling, explicit pairing-code rejection, PowerShell GUI construction without system changes, and settings validation/save/backup. Rendered the control-panel form to an image to inspect field and action layout. Full GUI-driven administrative actions remain untested against a disposable installation.
 
 The v1.1.0 suite now contains 35 passing local tests, including the browser socket lifecycle (drop, reconnect, manual stop, rejected code) and GUI construction/settings tests.
+
+## Settings and hidden actions update
+
+38 automated tests pass, including outside-tap dismissal and hidden PowerShell success/failure output capture. Script validation includes the new manual runner. Browser checks at desktop and 390px phone width confirmed two/single-column settings, no phone horizontal overflow, and outside-click dismissal. Screenshot capture was unavailable during this check. Administrative install/service actions, the manual server stop path, and physical iPad/Android touch behavior still require target-device verification.
